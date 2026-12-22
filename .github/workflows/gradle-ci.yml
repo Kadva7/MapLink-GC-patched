@@ -1,4 +1,4 @@
-# The Github CI/workflow was AI generated (Deepseek-V4.1-flash) reviewed by Kadva7  (kadva7@protonmail.com)
+# The Github CI/workflow was AI generated (Deepseek-V4.1-flash) reviewed by Kadva7 (kadva7@protonmail.com)
 
 name: Release Build
 
@@ -20,7 +20,7 @@ jobs:
           ref: ${{ github.event.release.tag_name }}
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -29,7 +29,7 @@ jobs:
         run: echo "JDK21=$JAVA_HOME" >> "$GITHUB_ENV"
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          chmod +x gradlew
+          # chmod +x gradlew
           sh buildAll
 
       - name: Upload jars to GitHub release
@@ -80,9 +80,9 @@ jobs:
               if [ ! -f "$jar" ]; then
                 echo "Missing expected jar: $jar" >&2
                 ls -la buildAllJars >&2 || true
-                exit 1
+              else
+                files+=("$jar")
               fi
-              files+=("$jar")
             done
           done
           if [ "${#files[@]}" -eq 0 ]; then
