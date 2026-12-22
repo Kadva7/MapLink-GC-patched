@@ -240,6 +240,10 @@ public class DynmapConnection extends MapConnection {
         // Make request for all players
         DynmapPlayerUpdate update = HTTP.makeJSONHTTPRequest(queryURL, DynmapPlayerUpdate.class);
 
+        if (update == null) {
+            return new HashMap<>();
+        }
+
         // Build a list of positions
         PlayerPosition[] positions = new PlayerPosition[update.players.length];
         for (int i = 0; i < update.players.length; i++){
