@@ -21,10 +21,8 @@
 
 package de.the_build_craft.maplink.common.connections;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import de.the_build_craft.maplink.common.*;
 import de.the_build_craft.maplink.common.clientMapHandlers.ClientMapHandler;
-import de.the_build_craft.maplink.common.clientMapHandlers.XaeroClientMapHandler;
 import de.the_build_craft.maplink.common.configurations.DynmapConfiguration;
 import de.the_build_craft.maplink.common.level.AreaSelection;
 import de.the_build_craft.maplink.common.mapUpdates.DynmapMarkerUpdate;
@@ -378,24 +376,6 @@ public class DynmapConnection extends MapConnection {
             points[i] = new Double3(circle.x + circle.xr * Math.sin(a), circle.y, circle.z + circle.zr * Math.cos(a));
         }
         return points;
-    }
-
-    private static void convertImage(NativeImage image, int chunkX, int chunkZ, int zOffset) {
-        int width = image.getWidth();
-        int height = image.getHeight();
-
-        for (int currChunkX = 0; currChunkX < width / 16; currChunkX++) {
-            int cx = (chunkX + currChunkX) * 16;
-            for (int currChunkZ = 0; currChunkZ < height / 16; currChunkZ++) {
-                int cz = (-chunkZ + currChunkZ + zOffset) * 16;
-
-                for (int x = 0; x < 16; x++) {
-                    for (int z = 0; z < 16; z++) {
-                        //TODO
-                    }
-                }
-            }
-        }
     }
 
     @Override
