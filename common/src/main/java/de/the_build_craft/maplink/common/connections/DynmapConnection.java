@@ -264,6 +264,11 @@ public class DynmapConnection extends MapConnection {
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
+
+            if (u == null) {
+                continue;
+            }
+
             layers.addAll(u.sets.keySet());
         }
         return layers;
