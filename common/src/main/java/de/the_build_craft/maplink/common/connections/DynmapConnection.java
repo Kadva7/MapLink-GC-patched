@@ -37,6 +37,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static de.the_build_craft.maplink.common.CommonModConfig.*;
+import static de.the_build_craft.maplink.common.configurations.DynmapConfiguration.*;
 
 /**
  * Represents a connection to a dynmap server
@@ -50,8 +51,16 @@ public class DynmapConnection extends MapConnection {
     private String markerStringTemplate = "";
     private String tilesStringTemplate;
     public String firstWorldName = "";
-    public String[] worldNames = new String[0];
-    public DynmapConfiguration.World[] worlds = new DynmapConfiguration.World[0];
+    public List<String> worldNames = new ArrayList<>(0);
+    public World[] worlds = new World[0];
+
+    private String lastMarkerDimension = "";
+    private int lastMarkerHash;
+    private int lastAreaMarkerHash;
+    private final List<Position> positions = new ArrayList<>();
+    private final List<AreaMarker> areaMarkers = new ArrayList<>();
+
+
 
     public DynmapConnection(ModConfig.ServerEntry serverEntry, UpdateTask updateTask) throws IOException {
         super(serverEntry);
@@ -214,16 +223,20 @@ public class DynmapConnection extends MapConnection {
     }
 
     private void setWorldNames() throws IOException {
-        DynmapConfiguration dynmapConfiguration = HTTP.makeJSONHTTPRequest(
-                URI.create(onlineMapConfigLink).toURL(), DynmapConfiguration.class);
+        DynmapConfiguration dynmapConfiguration = HTTP.makeJSONHTTPRequest(URI.create(onlineMapConfigLink).toURL(), DynmapConfiguration.class);
         worlds = dynmapConfiguration.worlds;
-        worldNames = new String[worlds.length];
-        for (int k = 0, worldsLength = worlds.length; k < worldsLength; k++) {
-            worldNames[k] = HTTP.escapeString(worlds[k].name);
+
+        for (World world : worlds) {
+            worldNames.add(HTTP.escapeString(world.name));
         }
 
-        // Get the first world name. I know it seems random. Just trust me...
-        firstWorldName = worldNames[0];
+        try {
+            // Get the first world name. I know it seems random. Just trust me...
+            firstWorldName = worldNames.getFirst();
+        } catch (NoSuchElementException e) {
+            AbstractModInitializer.LOGGER.error("firstWorldName name not found in worldNames. Configuration received {}", dynmapConfiguration);
+            throw e;
+        }
 
         UpdateTask.nextUpdateDelay = Math.max(UpdateTask.nextUpdateDelay, (int) Math.ceil(dynmapConfiguration.updaterate));
     }
@@ -274,11 +287,6 @@ public class DynmapConnection extends MapConnection {
         return layers;
     }
 
-    String lastMarkerDimension = "";
-    int lastMarkerHash;
-    int lastAreaMarkerHash;
-    List<Position> positions = new ArrayList<>();
-    List<AreaMarker> areaMarkers = new ArrayList<>();
 
     @Override
     public void getWaypointPositions(boolean forceRefresh) throws IOException {
