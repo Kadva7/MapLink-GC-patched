@@ -252,6 +252,7 @@ public class DynmapConnection extends MapConnection {
         DynmapPlayerUpdate update = HTTP.makeJSONHTTPRequest(queryURL, DynmapPlayerUpdate.class);
 
         if (update == null) {
+            AbstractModInitializer.LOGGER.error("queryURL {} for getPlayerPositions returned null", queryURL);
             return new HashMap<>();
         }
 
@@ -272,13 +273,18 @@ public class DynmapConnection extends MapConnection {
         HashSet<String> layers = new HashSet<>();
         for (String world : worldNames) {
             DynmapMarkerUpdate u;
+            var url = markerStringTemplate.replace("{world}", HTTP.escapeString(world));
+            var uri = URI.create(url);
             try {
-                u = HTTP.makeJSONHTTPRequest(URI.create(markerStringTemplate.replace("{world}", HTTP.escapeString(world))).toURL(), DynmapMarkerUpdate.class);
+                u = HTTP.makeJSONHTTPRequest(uri.toURL(), DynmapMarkerUpdate.class);
             } catch (IOException e) {
+                AbstractModInitializer.LOGGER.error("[getMarkerLayers] {} threw an IOException {}", url, e.getMessage());
+
                 throw new RuntimeException(e);
             }
 
             if (u == null) {
+                AbstractModInitializer.LOGGER.error("[getMarkerLayers] {} returned null", url);
                 continue;
             }
 
@@ -326,12 +332,16 @@ public class DynmapConnection extends MapConnection {
         lastMarkerDimension = dimension;
         lastMarkerHash = newMarkerHash;
         lastAreaMarkerHash = newAreaMarkerHash;
+        var url = markerStringTemplate.replace("{world}", HTTP.escapeString(dimension));
+        var uri = URI.create(url);
 
-        DynmapMarkerUpdate update = HTTP.makeJSONHTTPRequest(URI.create(markerStringTemplate.replace("{world}", HTTP.escapeString(dimension))).toURL(), DynmapMarkerUpdate.class);
+        DynmapMarkerUpdate update = HTTP.makeJSONHTTPRequest(uri.toURL(), DynmapMarkerUpdate.class);
         positions.clear();
         areaMarkers.clear();
 
-        if (update != null) {
+        if (update == null) {
+            AbstractModInitializer.LOGGER.error("[getWaypointPositions] {} returned null", url);
+        } else {
             parseDynmapMarkerUpdate(update, dimension);
         }
 
@@ -341,6 +351,7 @@ public class DynmapConnection extends MapConnection {
 
     private void parseDynmapMarkerUpdate(DynmapMarkerUpdate update, String dimension) {
         for (Map.Entry<String, DynmapMarkerUpdate.Set> set : update.sets.entrySet()){
+            AbstractModInitializer.LOGGER.debug("[parseDynmapMarkerUpdate] {}: {}", set.getKey(), set.getValue());
             if (serverEntry.includeMarkerLayer(set.getKey())) {
                 for (Map.Entry<String, DynmapMarkerUpdate.Set.Marker> markerEntry : set.getValue().markers.entrySet()) {
                     DynmapMarkerUpdate.Set.Marker m = markerEntry.getValue();
@@ -375,6 +386,7 @@ public class DynmapConnection extends MapConnection {
                 for (Map.Entry<String, DynmapMarkerUpdate.Set.Circle> circleEntry : set.getValue().circles.entrySet()) {
                     DynmapMarkerUpdate.Set.Circle c = circleEntry.getValue();
                     if (!serverEntry.includeAreaMarker(c.label)) continue;
+                    AbstractModInitializer.LOGGER.debug("[parseDynmapMarkerUpdate] adding new AreaMarker {}: {}", c.label, c);
                     areaMarkers.add(new AreaMarker(c.label, c.x, c.y, c.z, convertEllipseToPolygon(c),
                             new Color(c.color, c.opacity), new Color(c.fillcolor, c.fillopacity), dimension + set.getKey() + circleEntry.getKey(), new MarkerLayer(set.getKey(), set.getValue().label)));
                 }
