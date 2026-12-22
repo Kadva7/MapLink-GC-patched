@@ -148,7 +148,7 @@ public class DynmapConnection extends MapConnection {
             }
         }
 
-        AbstractModInitializer.LOGGER.info("new link: " + queryURL);
+        AbstractModInitializer.LOGGER.info("new link: {}", queryURL);
         if (config.general.debugMode){
             Utils.sendToClientChat("new link: " + queryURL);
         }
@@ -158,7 +158,7 @@ public class DynmapConnection extends MapConnection {
         int i = mapConfig.indexOf("configuration: ");
         int j = mapConfig.indexOf(",", i);
 
-        AbstractModInitializer.LOGGER.info("mapConfig: " + mapConfig);
+        AbstractModInitializer.LOGGER.info("mapConfig: {}", mapConfig);
         String substring = mapConfig.substring(i + 16, j - 1);
         if (substring.contains("?")){
             int k  = substring.indexOf("?");
@@ -172,16 +172,16 @@ public class DynmapConnection extends MapConnection {
             }
             onlineMapConfigLink = HTTP.escapeString(baseURL + substring);
         }
-        AbstractModInitializer.LOGGER.info("configuration link: " + onlineMapConfigLink);
+        AbstractModInitializer.LOGGER.info("configuration link: {}", onlineMapConfigLink);
 
         setWorldNames();
 
-        AbstractModInitializer.LOGGER.info("firstWorldName: " + firstWorldName);
+        AbstractModInitializer.LOGGER.info("firstWorldName: {}", firstWorldName);
 
         i = mapConfig.indexOf("update: ");
         j = mapConfig.indexOf(",", i);
         String updateStringTemplate = mapConfig.substring(i + 9, j - 1).replace("{timestamp}", "1");
-        AbstractModInitializer.LOGGER.info("updateStringTemplate: " + updateStringTemplate);
+        AbstractModInitializer.LOGGER.info("updateStringTemplate: {}", updateStringTemplate);
 
         if (updateStringTemplate.contains("//")) {
             queryURL = URI.create(updateStringTemplate.replace("{world}", firstWorldName)).toURL();
@@ -192,7 +192,7 @@ public class DynmapConnection extends MapConnection {
             queryURL = URI.create(baseURL + updateStringTemplate.replace("{world}", firstWorldName)).toURL();
         }
 
-        AbstractModInitializer.LOGGER.info("url: " + queryURL);
+        AbstractModInitializer.LOGGER.info("url: {}", queryURL);
 
         i = mapConfig.indexOf("markers: ");
         int l = "markers: ".length() + 1;
@@ -206,7 +206,7 @@ public class DynmapConnection extends MapConnection {
             }
             markerStringTemplate = baseURL + markerSubstring + "_markers_/marker_{world}.json";
         }
-        AbstractModInitializer.LOGGER.info("markerStringTemplate: " + markerStringTemplate);
+        AbstractModInitializer.LOGGER.info("markerStringTemplate: {}", markerStringTemplate);
 
         Matcher matcher = Pattern.compile("tiles: *['\"]([^'\"]*)['\"]").matcher(mapConfig);
         if (matcher.find()) {
@@ -312,6 +312,7 @@ public class DynmapConnection extends MapConnection {
             lastMarkerDimension = dimension;
             return;
         }
+
         int newMarkerHash = serverEntry.getMarkerVisibilityHash();
         int newAreaMarkerHash = serverEntry.getAreaMarkerVisibilityHash();
         if (lastMarkerDimension.equals(dimension)
@@ -399,7 +400,7 @@ public class DynmapConnection extends MapConnection {
     @Override
     public boolean downloadTiles(String map, AreaSelection areaSelection) {
         String template = null;
-        for (DynmapConfiguration.World world : worlds) {
+        for (World world : worlds) {
             if (world.name.equals(currentDimension)) {
                 //TODO
                 break;
