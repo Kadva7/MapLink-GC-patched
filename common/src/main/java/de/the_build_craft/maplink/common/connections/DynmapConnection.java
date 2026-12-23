@@ -44,7 +44,8 @@ import static de.the_build_craft.maplink.common.configurations.DynmapConfigurati
  * @author ewpratten
  * @author Leander Knüttel
  * @author eatmyvenom
- * @version 20.09.2026
+ * @author kadva7
+ * @version 23.12.2026
  */
 public class DynmapConnection extends MapConnection {
     private String markerStringTemplate = "";
