@@ -229,6 +229,7 @@ public class DynmapConnection extends MapConnection {
 
         for (World world : worlds) {
             worldNames.add(HTTP.escapeString(world.name));
+            AbstractModInitializer.LOGGER.debug("world name \"{}\" with maps {}", world.name, Arrays.toString(world.maps));
         }
 
         try {
@@ -273,6 +274,7 @@ public class DynmapConnection extends MapConnection {
     public HashSet<String> getMarkerLayers() {
         HashSet<String> layers = new HashSet<>();
         for (String world : worldNames) {
+            AbstractModInitializer.LOGGER.trace("getMarkerLayers for world {}", world);
             DynmapMarkerUpdate u;
             var url = formatWorldUrl(markerStringTemplate, world);
             var uri = URI.create(url);
@@ -297,7 +299,11 @@ public class DynmapConnection extends MapConnection {
     @Override
     public void getWaypointPositions(boolean forceRefresh) throws IOException {
         if (serverEntry.needsMarkerLayerUpdate() && !partOfLiveAtlas) {
-            serverEntry.setMarkerLayers(new ArrayList<>(getMarkerLayers()));
+            try {
+                serverEntry.setMarkerLayers(new ArrayList<>(getMarkerLayers()));
+            } catch (Exception e) {
+                AbstractModInitializer.LOGGER.error("[getWaypointPositions] Failed to update marker layers", e);
+            }
         }
 
         if (ClientMapHandler.getInstance() == null) return;
