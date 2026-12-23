@@ -318,7 +318,7 @@ public class DynmapConnection extends MapConnection {
         if (markerStringTemplate.isEmpty() || dimension.isEmpty() || !isKnownWorld(dimension)) {
             positions.clear();
             areaMarkers.clear();
-
+            clearRenderedMarkers();
             lastMarkerDimension = dimension;
             lastMarkerHash = newMarkerHash;
             lastAreaMarkerHash = newAreaMarkerHash;
@@ -349,6 +349,7 @@ public class DynmapConnection extends MapConnection {
         } catch (IOException | RuntimeException e) {
             positions.clear();
             areaMarkers.clear();
+            clearRenderedMarkers();
 
             throw e;
         }

@@ -22,6 +22,7 @@ package de.the_build_craft.maplink.common.connections;
 
 import de.the_build_craft.maplink.common.HTTP;
 import de.the_build_craft.maplink.common.ModConfig;
+import de.the_build_craft.maplink.common.clientMapHandlers.ClientMapHandler;
 import de.the_build_craft.maplink.common.level.AreaSelection;
 import de.the_build_craft.maplink.common.waypoints.PlayerPosition;
 import de.the_build_craft.maplink.common.AbstractModInitializer;
@@ -226,5 +227,11 @@ public abstract class MapConnection {
 
     protected String getCurrentDimensionEscaped() {
         return HTTP.escapeString(currentDimension);
+    }
+    protected void clearRenderedMarkers() {
+        ClientMapHandler handler = ClientMapHandler.getInstance();
+        if (handler == null) return;
+        handler.removeAllMarkerWaypoints();
+        handler.removeAllAreaMarkers(true);
     }
 }
