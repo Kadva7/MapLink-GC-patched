@@ -222,9 +222,20 @@ public class DynmapConnection extends MapConnection {
         this.getPlayerPositions();
     }
 
+    private String formatWorldUrl(String template, String world) {
+        String escapedWorld = HTTP.escapeString(world);
+        String url = template.replace("{world}", escapedWorld);
+        if (url.contains("{world}") || url.contains("%7Bworld%7D") || url.contains("%7bworld%7d")) {
+            AbstractModInitializer.LOGGER.error("[formatWorldUrl] Could not replace {{world}} in template {} for world {}", template, world);
+            throw new IllegalArgumentException("Unresolved Dynmap world placeholder in " + url);
+        }
+        return url;
+    }
+
     private void setWorldNames() throws IOException {
         DynmapConfiguration dynmapConfiguration = HTTP.makeJSONHTTPRequest(URI.create(onlineMapConfigLink).toURL(), DynmapConfiguration.class);
         worlds = dynmapConfiguration.worlds;
+        worldNames.clear();
 
         for (World world : worlds) {
             worldNames.add(HTTP.escapeString(world.name));
@@ -273,14 +284,13 @@ public class DynmapConnection extends MapConnection {
         HashSet<String> layers = new HashSet<>();
         for (String world : worldNames) {
             DynmapMarkerUpdate u;
-            var url = markerStringTemplate.replace("{world}", HTTP.escapeString(world));
+            var url = formatWorldUrl(markerStringTemplate, world);
             var uri = URI.create(url);
             try {
                 u = HTTP.makeJSONHTTPRequest(uri.toURL(), DynmapMarkerUpdate.class);
             } catch (IOException e) {
                 AbstractModInitializer.LOGGER.error("[getMarkerLayers] {} threw an IOException {}", url, e.getMessage());
-
-                throw new RuntimeException(e);
+                continue;
             }
 
             if (u == null) {
@@ -312,15 +322,19 @@ public class DynmapConnection extends MapConnection {
         if (AbstractModInitializer.overwriteCurrentDimension && !Objects.equals(currentDimension, "")){
             dimension = currentDimension;
         }
-        if (markerStringTemplate.isEmpty() || dimension.isEmpty()) {
-            ClientMapHandler.getInstance().removeAllMarkerWaypoints();
-            ClientMapHandler.getInstance().removeAllAreaMarkers(true);
-            lastMarkerDimension = dimension;
-            return;
-        }
 
         int newMarkerHash = serverEntry.getMarkerVisibilityHash();
         int newAreaMarkerHash = serverEntry.getAreaMarkerVisibilityHash();
+        if (markerStringTemplate.isEmpty() || dimension.isEmpty() || !isKnownWorld(dimension)) {
+            positions.clear();
+            areaMarkers.clear();
+
+            lastMarkerDimension = dimension;
+            lastMarkerHash = newMarkerHash;
+            lastAreaMarkerHash = newAreaMarkerHash;
+            return;
+        }
+
         if (lastMarkerDimension.equals(dimension)
                 && newMarkerHash == lastMarkerHash
                 && newAreaMarkerHash == lastAreaMarkerHash
@@ -329,24 +343,55 @@ public class DynmapConnection extends MapConnection {
             ClientMapHandler.getInstance().handleMarkerWaypoints(positions);
             return;
         }
-        lastMarkerDimension = dimension;
-        lastMarkerHash = newMarkerHash;
-        lastAreaMarkerHash = newAreaMarkerHash;
-        var url = markerStringTemplate.replace("{world}", HTTP.escapeString(dimension));
-        var uri = URI.create(url);
 
-        DynmapMarkerUpdate update = HTTP.makeJSONHTTPRequest(uri.toURL(), DynmapMarkerUpdate.class);
+        var url = formatWorldUrl(markerStringTemplate, dimension);
+        var uri = URI.create(url);
         positions.clear();
         areaMarkers.clear();
 
-        if (update == null) {
-            AbstractModInitializer.LOGGER.error("[getWaypointPositions] {} returned null", url);
-        } else {
-            parseDynmapMarkerUpdate(update, dimension);
+        try {
+            DynmapMarkerUpdate update = HTTP.makeJSONHTTPRequest(uri.toURL(), DynmapMarkerUpdate.class);
+            if (update == null) {
+                AbstractModInitializer.LOGGER.error("[getWaypointPositions] {} returned null", url);
+            } else {
+                parseDynmapMarkerUpdate(update, dimension);
+            }
+        } catch (IOException | RuntimeException e) {
+            positions.clear();
+            areaMarkers.clear();
+
+            throw e;
         }
+        lastMarkerDimension = dimension;
+        lastMarkerHash = newMarkerHash;
+        lastAreaMarkerHash = newAreaMarkerHash;
 
         ClientMapHandler.getInstance().handleMarkerWaypoints(positions);
         ClientMapHandler.getInstance().handleAreaMarkers(areaMarkers);
+    }
+
+    private boolean isKnownWorld(String dimension) {
+        if (worldNames.isEmpty()) return false;
+        String escapedDimension = HTTP.escapeString(dimension);
+        for (World world : worlds) {
+            if (Objects.equals(world.name, dimension) || Objects.equals(world.name, escapedDimension)) return true;
+        }
+        return worldNames.contains(dimension) || worldNames.contains(escapedDimension);
+    }
+
+    protected boolean isValidDimensionMapping(String clientDimension, String webDimension) {
+        if (!isKnownWorld(webDimension)) return false;
+        if (clientDimension.isEmpty()) return false;
+        if (clientDimension.equals("minecraft:overworld")
+                || clientDimension.equals("minecraft:the_nether")
+                || clientDimension.equals("minecraft:the_end")) {
+            return true;
+        }
+        String path = clientDimension.contains(":") ? clientDimension.substring(clientDimension.indexOf(':') + 1) : clientDimension;
+        // Custom/modded client dimensions are only tracked when Dynmap exposes a world
+        // matching the dimension id (or its namespace-stripped path). Otherwise Dynmap's
+        // player JSON can fall back to the default "world" and would keep overworld markers.
+        return Objects.equals(path, webDimension) || Objects.equals(clientDimension, webDimension);
     }
 
     private void parseDynmapMarkerUpdate(DynmapMarkerUpdate update, String dimension) {
