@@ -382,6 +382,7 @@ public class DynmapConnection extends MapConnection {
         return worldNames.contains(dimension) || worldNames.contains(escapedDimension);
     }
 
+    @Override
     protected boolean isValidDimensionMapping(String clientDimension, String webDimension) {
         if (!isKnownWorld(webDimension)) return false;
         if (clientDimension.isEmpty()) return false;

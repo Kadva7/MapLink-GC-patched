@@ -94,6 +94,19 @@ public abstract class MapConnection {
         return HandlePlayerPositions(playerPositions, "");
     }
 
+    protected String getClientDimension() {
+        if (mc.level == null) return "";
+        #if MC_VER >= MC_1_21_11
+        return mc.level.dimension().identifier().toString();
+        #else
+        return mc.level.dimension().location().toString();
+        #endif
+    }
+
+    protected boolean isValidDimensionMapping(String dimension, String web) {
+        return true;
+    }
+
     public HashMap<String, PlayerPosition> HandlePlayerPositions(PlayerPosition[] playerPositions, String worldOverwrite) {
         HashMap<String, PlayerPosition> newPlayerPositions = new HashMap<>();
         if (mc.player == null) {
@@ -113,20 +126,27 @@ public abstract class MapConnection {
         }//                     if sb is invisible on Dynmap
         if (currentDimension.equals("-some-other-bogus-world-")) currentDimension = "";
 
+        String clientDimension = getClientDimension();
+        if (!AbstractModInitializer.overwriteCurrentDimension
+                && !clientDimension.isEmpty() && !currentDimension.isEmpty()
+                && !isValidDimensionMapping(clientDimension, currentDimension)
+        ) {
+            currentDimension = "";
+            foundPlayer = false;
+        }
+
         if (autoUpdateDimensionMappings && !AbstractModInitializer.overwriteCurrentDimension) {
-            #if MC_VER >= MC_1_21_11
-            String clientDimension = mc.level.dimension().identifier().toString();
-            #else
-            String clientDimension = mc.level.dimension().location().toString();
-            #endif
-            if (currentDimension.isEmpty()) {
-                String[] mappedDimension = serverEntry.dimensionMapping.get(clientDimension);
-                if (config.general.invisibilityRecovery && mappedDimension != null && mappedDimension.length > 0) {
-                    currentDimension = mappedDimension[0];
-                    foundPlayer = true;
+            if (!clientDimension.isEmpty()) {
+                if (currentDimension.isEmpty()) {
+                    String[] mappedDimension = serverEntry.dimensionMapping.get(clientDimension);
+                    if (config.general.invisibilityRecovery && mappedDimension != null && mappedDimension.length > 0
+                            && isValidDimensionMapping(clientDimension, mappedDimension[0])) {
+                        currentDimension = mappedDimension[0];
+                        foundPlayer = true;
+                    }
+                } else {
+                    serverEntry.addDimensionMapping(clientDimension, new String[]{currentDimension});
                 }
-            } else {
-                serverEntry.addDimensionMapping(clientDimension, new String[]{currentDimension});
             }
         }
 
