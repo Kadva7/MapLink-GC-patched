@@ -32,9 +32,8 @@ import de.the_build_craft.maplink.common.wrappers.Utils;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URL;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static de.the_build_craft.maplink.common.CommonModConfig.*;
 import static de.the_build_craft.maplink.common.configurations.DynmapConfiguration.*;
@@ -59,8 +58,6 @@ public class DynmapConnection extends MapConnection {
     private int lastAreaMarkerHash;
     private final List<Position> positions = new ArrayList<>();
     private final List<AreaMarker> areaMarkers = new ArrayList<>();
-
-
 
     public DynmapConnection(ModConfig.ServerEntry serverEntry, UpdateTask updateTask) throws IOException {
         super(serverEntry);
@@ -210,16 +207,6 @@ public class DynmapConnection extends MapConnection {
             markerStringTemplate = baseURL + markerSubstring + "_markers_/marker_{world}.json";
         }
         AbstractModInitializer.LOGGER.info("markerStringTemplate: {}", markerStringTemplate);
-
-        Matcher matcher = Pattern.compile("tiles: *['\"]([^'\"]*)['\"]").matcher(mapConfig);
-        if (matcher.find()) {
-            tilesStringTemplate = matcher.group(1);
-            if (!tilesStringTemplate.contains("//")) {
-                if (!tilesStringTemplate.startsWith("/")) tilesStringTemplate = "/" + tilesStringTemplate;
-                tilesStringTemplate = baseURL + tilesStringTemplate;
-            }
-            tilesStringTemplate += "{world}/{prefix}/{regionX}_{regionZ}/{z}_{chunkX}_{chunkZ}";
-        }
 
         // Test the url
         this.getPlayerPositions();
