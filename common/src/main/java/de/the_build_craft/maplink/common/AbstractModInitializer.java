@@ -67,7 +67,7 @@ import static de.the_build_craft.maplink.common.CommonModConfig.*;
  */
 public abstract class AbstractModInitializer {
 	public static final String MOD_ID = "maplink";
-	public static final String MOD_NAME = "Map Link";
+	public static final String MOD_NAME = "Map Link (GC patched)";
 	public static final String VERSION = "4.6.0";
 	public static final Logger LOGGER = LogManager.getLogger("MapLink");
 	public static AbstractModInitializer INSTANCE;
