@@ -49,7 +49,7 @@ import static de.the_build_craft.maplink.common.configurations.DynmapConfigurati
  */
 public class DynmapConnection extends MapConnection {
     private String markerStringTemplate = "";
-    private String tilesStringTemplate;
+    private String updateUrlTemplate = "";
     public String firstWorldName = "";
     public List<String> worldNames = new ArrayList<>(0);
     public World[] worlds = new World[0];
@@ -119,7 +119,8 @@ public class DynmapConnection extends MapConnection {
                     setWorldNames();
 
                     // Build the url
-                    queryURL = URI.create(baseURL + "/up/world/" + firstWorldName + "/").toURL();
+                    updateUrlTemplate = baseURL + "/up/world/{world}/";
+                    queryURL = URI.create(updateUrlTemplate.replace("{world}", firstWorldName)).toURL();
                     markerStringTemplate = baseURL + "/tiles/_markers_/marker_{world}.json";
 
                     // Test the url
@@ -135,7 +136,8 @@ public class DynmapConnection extends MapConnection {
                     setWorldNames();
 
                     // Build the url
-                    queryURL = URI.create(baseURL + "/standalone/world/" + firstWorldName + ".json?").toURL();
+                    updateUrlTemplate = baseURL + "/standalone/world/{world}.json?";
+                    queryURL = URI.create(updateUrlTemplate.replace("{world}", firstWorldName)).toURL();
                     markerStringTemplate = baseURL + "/tiles/_markers_/marker_{world}.json";
 
                     // Test the url
@@ -184,13 +186,14 @@ public class DynmapConnection extends MapConnection {
         AbstractModInitializer.LOGGER.info("updateStringTemplate: {}", updateStringTemplate);
 
         if (updateStringTemplate.contains("//")) {
-            queryURL = URI.create(updateStringTemplate.replace("{world}", firstWorldName)).toURL();
+            updateUrlTemplate = updateStringTemplate;
         } else {
             if (!updateStringTemplate.startsWith("/")){
                 updateStringTemplate = "/" + updateStringTemplate;
             }
-            queryURL = URI.create(baseURL + updateStringTemplate.replace("{world}", firstWorldName)).toURL();
+            updateUrlTemplate = baseURL + updateStringTemplate;
         }
+        queryURL = URI.create(updateUrlTemplate.replace("{world}", firstWorldName)).toURL();
 
         AbstractModInitializer.LOGGER.info("url: {}", queryURL);
 
